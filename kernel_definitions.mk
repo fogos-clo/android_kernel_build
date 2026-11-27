@@ -315,24 +315,21 @@ endef
 
 # Android Kernel make rules
 
-$(KERNEL_HEADERS_INSTALL): $(DTC) $(DEPMOD)
+$(KERNEL_HEADERS_INSTALL)/include/linux/version.h: $(DTC) $(DEPMOD)
+	mkdir -p $(KERNEL_OUT)
 	$(call build-kernel,$(KERNEL_DEFCONFIG),$(KERNEL_OUT),$(KERNEL_MODULES_OUT),$(KERNEL_HEADERS_INSTALL),1,$(TARGET_PREBUILT_INT_KERNEL))
 
-$(KERNEL_OUT):
-	mkdir -p $(KERNEL_OUT)
-
-$(GKI_KERNEL_OUT):
-	mkdir -p $(GKI_KERNEL_OUT)
-
-$(KERNEL_USR): $(KERNEL_HEADERS_INSTALL)
+$(KERNEL_USR)/include/linux/version.h: $(KERNEL_HEADERS_INSTALL)/include/linux/version.h
 	rm -rf $(KERNEL_SYMLINK)
 	ln -s kernel/$(TARGET_KERNEL) $(KERNEL_SYMLINK)
 
-$(TARGET_PREBUILT_KERNEL): $(KERNEL_OUT) $(DTC) $(KERNEL_USR)
+$(TARGET_PREBUILT_KERNEL): $(DTC) $(KERNEL_USR)/include/linux/version.h
+	mkdir -p $(KERNEL_OUT)
 	echo "Building the requested kernel.."; \
 	$(call build-kernel,$(KERNEL_DEFCONFIG),$(KERNEL_OUT),$(KERNEL_MODULES_OUT),$(KERNEL_HEADERS_INSTALL),0,$(TARGET_PREBUILT_INT_KERNEL))
 
-$(GKI_TARGET_PREBUILT_KERNEL): $(DTC) $(UFDT_APPLY_OVERLAY) $(GKI_KERNEL_OUT)
+$(GKI_TARGET_PREBUILT_KERNEL): $(DTC) $(UFDT_APPLY_OVERLAY)
+	mkdir -p $(GKI_KERNEL_OUT)
 	echo "Building GKI kernel.."; \
 	$(call build-kernel,$(GKI_KERNEL_DEFCONFIG),$(GKI_KERNEL_OUT),$(GKI_KERNEL_MODULES_OUT),$(GKI_KERNEL_HEADERS_INSTALL),0,$(GKI_TARGET_PREBUILT_INT_KERNEL))
 
@@ -351,6 +348,6 @@ $(RTIC_DTB): $(INSTALLED_KERNEL_TARGET)
 
 # Creating a dtb.img once the kernel is compiled if TARGET_KERNEL_APPEND_DTB is set to be false
 $(INSTALLED_DTBIMAGE_TARGET): $(INSTALLED_KERNEL_TARGET) $(RTIC_DTB)
-	cat $(shell find $(KERNEL_OUT)/arch/$(KERNEL_ARCH)/boot/dts -type f -name "*.dtb" | sort) > $@
+	cat $$(find $(KERNEL_OUT)/arch/$(KERNEL_ARCH)/boot/dts -type f -name "*.dtb" | sort) > $@
 
 endif
